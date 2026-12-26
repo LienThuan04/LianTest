@@ -137,6 +137,12 @@ function questionDatabase(initial: Partial<State> = {}) {
     ),
   );
   const prisma = {
+    // Người thao tác là admin hợp lệ để vượt qua kiểm tra quyền của service.
+    nguoiDung: {
+      findUnique: jest.fn(() =>
+        Promise.resolve({ manhomquyen: 3, trangthai: 1 }),
+      ),
+    },
     cauHoi: {
       findUnique: jest.fn(({ where }: { where: { macauhoi: number } }) =>
         Promise.resolve(
@@ -475,7 +481,9 @@ describe('post-commit image lifecycle', () => {
 
   it('retains images when deleting a question softly', async () => {
     const db = questionDatabase();
-    expect(await new QuestionsService(db.prisma, storage).delete(1)).toBe(true);
+    expect(
+      await new QuestionsService(db.prisma, storage).delete(1, 'teacher'),
+    ).toBe(true);
     expect(db.state().questions[0].trangthai).toBe(0);
     expect(remove).not.toHaveBeenCalled();
   });

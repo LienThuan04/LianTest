@@ -156,7 +156,10 @@ export class ExamsService {
       where: { made, manguoidung: userId },
       select: { diemthi: true, trangthai: true, thoigianvaothi: true },
     });
-    if (attempt && (attempt.diemthi !== null || attempt.trangthai === 'Đã nộp')) {
+    if (
+      attempt &&
+      (attempt.diemthi !== null || attempt.trangthai === 'Đã nộp')
+    ) {
       throw new ForbiddenException('Bài thi đã nộp');
     }
     if (phase !== 'start' && !attempt) {
@@ -164,7 +167,9 @@ export class ExamsService {
     }
     const deadline = Math.min(
       exam.thoigianketthuc?.getTime() ?? Infinity,
-      attempt ? attempt.thoigianvaothi.getTime() + Number(exam.thoigianthi) * 60_000 : Infinity,
+      attempt
+        ? attempt.thoigianvaothi.getTime() + Number(exam.thoigianthi) * 60_000
+        : Infinity,
     );
     // Preserve the existing 120-second transport tolerance, measured by server time.
     // Clock reads still return the deadline so reload can submit an expired draft.
@@ -2231,7 +2236,8 @@ export class ExamsService {
         diemthi: r.diemthi,
         diem_dochieu: r.diem_dochieu,
         diem_tuluan_hien_tai: diemTL,
-        trangthai_cham: r.trangthai_tuluan === 'Đã chấm' ? 'Đã chấm' : 'Chưa chấm',
+        trangthai_cham:
+          r.trangthai_tuluan === 'Đã chấm' ? 'Đã chấm' : 'Chưa chấm',
       };
     });
     return { success: true, data };
@@ -2343,8 +2349,13 @@ export class ExamsService {
     if (!Number.isInteger(makq) || makq <= 0) {
       return { success: false, message: 'Mã kết quả không hợp lệ' };
     }
-    if (!Number.isFinite(diemTong) || diemTong < 0 ||
-      Object.values(diemTungCau).some((score) => !Number.isFinite(Number(score)) || Number(score) < 0)) {
+    if (
+      !Number.isFinite(diemTong) ||
+      diemTong < 0 ||
+      Object.values(diemTungCau).some(
+        (score) => !Number.isFinite(Number(score)) || Number(score) < 0,
+      )
+    ) {
       return { success: false, message: 'Điểm tự luận không hợp lệ' };
     }
     const diemTongRounded = Math.round(diemTong * 100) / 100;

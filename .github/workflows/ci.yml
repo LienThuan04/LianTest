@@ -78,6 +78,9 @@ jobs:
   unit:
     name: Unit tests (Jest)
     runs-on: ubuntu-latest
+    env:
+      # Một unit test kiểm tra trường hợp thiếu DATABASE_URL.
+      DATABASE_URL: ''
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

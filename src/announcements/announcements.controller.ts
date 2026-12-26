@@ -117,7 +117,12 @@ export class AnnouncementsController {
   ) {
     const user = req.user as IExamJwtPayload;
     await this.assertOwner(dto.matb, user.id);
-    return this.announcements.updateAnnounce(dto.matb, dto.noidung, dto.manhom, user.id);
+    return this.announcements.updateAnnounce(
+      dto.matb,
+      dto.noidung,
+      dto.manhom,
+      user.id,
+    );
   }
 
   /** POST /teacher_announcement/deleteAnnounce — xoá thông báo. */

@@ -362,11 +362,18 @@ export class ExamsController {
     const end = dethi?.thoigianketthuc
       ? new Date(dethi.thoigianketthuc).getTime()
       : Number.MAX_SAFE_INTEGER;
-    const notSubmitted = check && check.diemthi == null && check.trangthai !== 'Đã nộp';
+    const notSubmitted =
+      check && check.diemthi == null && check.trangthai !== 'Đã nộp';
     const personalEnd = check
-      ? new Date(check.thoigianvaothi).getTime() + Number(dethi?.thoigianthi) * 60_000
+      ? new Date(check.thoigianvaothi).getTime() +
+        Number(dethi?.thoigianthi) * 60_000
       : 0;
-    if (dethi?.trangthai === 1 && now >= start && now <= Math.min(end, personalEnd) + ExamsService.SUBMISSION_GRACE_MS && notSubmitted) {
+    if (
+      dethi?.trangthai === 1 &&
+      now >= start &&
+      now <= Math.min(end, personalEnd) + ExamsService.SUBMISSION_GRACE_MS &&
+      notSubmitted
+    ) {
       return res.render('pages/de_thi', {
         Title: 'Làm bài kiểm tra',
         Page: 'de_thi',

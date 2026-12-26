@@ -129,7 +129,10 @@ export class QuestionsController {
   @Permissions('cauhoi', 'view')
   @SkipTransform()
   @Post('getTotalPageQuestionBySubject')
-  getTotalPageQuestionBySubject(@Body() dto: QuestionBySubjectDto, @Req() req: Request) {
+  getTotalPageQuestionBySubject(
+    @Body() dto: QuestionBySubjectDto,
+    @Req() req: Request,
+  ) {
     const user = req.user as IExamJwtPayload;
     return this.questions.getTotalPageQuestionBySubject(
       dto.mamonhoc,
@@ -162,9 +165,15 @@ export class QuestionsController {
   @Permissions('cauhoi', 'view')
   @SkipTransform()
   @Post('getAnswersForMultipleQuestions')
-  getAnswersForMultipleQuestions(@Body() dto: AnswersForMultipleDto, @Req() req: Request) {
+  getAnswersForMultipleQuestions(
+    @Body() dto: AnswersForMultipleDto,
+    @Req() req: Request,
+  ) {
     const user = req.user as IExamJwtPayload;
-    return this.questions.getAnswersForMultipleQuestions(dto.questions, user.id);
+    return this.questions.getAnswersForMultipleQuestions(
+      dto.questions,
+      user.id,
+    );
   }
 
   /** POST /question/delete — xoá mềm câu hỏi. */

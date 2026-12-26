@@ -1,4 +1,9 @@
-import { ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '@/prisma/prisma.service';
 import type {
@@ -23,7 +28,10 @@ export class SubjectsService {
 
   constructor(private readonly prisma: PrismaService) {}
 
-  private async assertChapterSubjectAccess(mamonhoc: string, actorId: string): Promise<void> {
+  private async assertChapterSubjectAccess(
+    mamonhoc: string,
+    actorId: string,
+  ): Promise<void> {
     const actor = await this.prisma.nguoiDung.findUnique({
       where: { id: actorId },
       select: { manhomquyen: true, trangthai: true },
@@ -40,7 +48,10 @@ export class SubjectsService {
     }
   }
 
-  private async assertChapterAccess(machuong: number, actorId: string): Promise<void> {
+  private async assertChapterAccess(
+    machuong: number,
+    actorId: string,
+  ): Promise<void> {
     const chapter = await this.prisma.chuong.findUnique({
       where: { machuong },
       select: { mamonhoc: true, trangthai: true },
@@ -217,7 +228,11 @@ export class SubjectsService {
   }
 
   /** Thêm chương — thay ChuongModel::insert(). */
-  async addChapter(mamonhoc: string, tenchuong: string, actorId: string): Promise<boolean> {
+  async addChapter(
+    mamonhoc: string,
+    tenchuong: string,
+    actorId: string,
+  ): Promise<boolean> {
     await this.assertChapterSubjectAccess(mamonhoc, actorId);
     try {
       await this.prisma.chuong.create({
@@ -231,7 +246,11 @@ export class SubjectsService {
   }
 
   /** Đổi tên chương — thay ChuongModel::update(). */
-  async updateChapter(machuong: number, tenchuong: string, actorId: string): Promise<boolean> {
+  async updateChapter(
+    machuong: number,
+    tenchuong: string,
+    actorId: string,
+  ): Promise<boolean> {
     await this.assertChapterAccess(machuong, actorId);
     try {
       await this.prisma.chuong.update({

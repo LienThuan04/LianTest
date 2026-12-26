@@ -8,6 +8,7 @@ import { EmailModule } from '@/email/email.module';
 import { LoggingInterceptor } from '@/common/interceptors/logging.interceptor';
 import { TransformInterceptor } from '@/common/interceptors/transform.interceptor';
 import { AllExceptionsFilter } from '@/common/filters/all-exceptions.filter';
+import { NotFoundFallback } from '@/common/filters/not-found-fallback';
 import { JwtAuthGuard } from '@/lib/passport/jwt-auth.guard';
 import { PermissionsGuard } from '@/lib/passport/permissions.guard';
 import { ThrottlerGuard } from '@nestjs/throttler';
@@ -64,6 +65,7 @@ import { StorageModule } from '@/storage/storage.module';
   controllers: [AppController],
   providers: [
     AppService,
+    NotFoundFallback,
     { provide: APP_INTERCEPTOR, useClass: LoggingInterceptor },
     { provide: APP_INTERCEPTOR, useClass: ClassSerializerInterceptor },
     { provide: APP_INTERCEPTOR, useClass: TransformInterceptor },

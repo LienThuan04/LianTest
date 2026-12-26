@@ -1,4 +1,9 @@
-import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '@/prisma/prisma.service';
 import type {
@@ -32,30 +37,50 @@ export class AnnouncementsService {
     return actor;
   }
 
-  async assertCanManageAnnouncement(matb: number, actorId: string): Promise<void> {
-    const [notice, actor] = await Promise.all([this.getById(matb), this.getActor(actorId)]);
+  async assertCanManageAnnouncement(
+    matb: number,
+    actorId: string,
+  ): Promise<void> {
+    const [notice, actor] = await Promise.all([
+      this.getById(matb),
+      this.getActor(actorId),
+    ]);
     if (!notice) throw new NotFoundException('Không tìm thấy thông báo.');
     if (notice.nguoitao !== actorId && actor.manhomquyen !== 3) {
       throw new ForbiddenException('Bạn không có quyền với thông báo này.');
     }
   }
 
-  private async assertTargetGroups(nhom: number[], actorId: string): Promise<void> {
+  private async assertTargetGroups(
+    nhom: number[],
+    actorId: string,
+  ): Promise<void> {
     const ids = [...new Set(nhom)];
-    if (!ids.length) throw new BadRequestException('Vui lòng chọn nhóm nhận thông báo.');
+    if (!ids.length)
+      throw new BadRequestException('Vui lòng chọn nhóm nhận thông báo.');
     const actor = await this.getActor(actorId);
     const groups = await this.prisma.nhom.findMany({
       where: { manhom: { in: ids }, trangthai: 1 },
       select: { manhom: true, giangvien: true },
     });
-    if (groups.length !== ids.length) throw new NotFoundException('Nhóm nhận không tồn tại.');
-    if (actor.manhomquyen !== 3 && groups.some((group) => group.giangvien !== actorId)) {
+    if (groups.length !== ids.length)
+      throw new NotFoundException('Nhóm nhận không tồn tại.');
+    if (
+      actor.manhomquyen !== 3 &&
+      groups.some((group) => group.giangvien !== actorId)
+    ) {
       throw new ForbiddenException('Bạn không quản lý nhóm nhận thông báo.');
     }
   }
 
-  private async assertCanReadAnnouncement(matb: number, actorId: string): Promise<void> {
-    const [notice, actor] = await Promise.all([this.getById(matb), this.getActor(actorId)]);
+  private async assertCanReadAnnouncement(
+    matb: number,
+    actorId: string,
+  ): Promise<void> {
+    const [notice, actor] = await Promise.all([
+      this.getById(matb),
+      this.getActor(actorId),
+    ]);
     if (!notice) throw new NotFoundException('Không tìm thấy thông báo.');
     if (notice.nguoitao === actorId || actor.manhomquyen === 3) return;
     const groups = await this.prisma.chiTietThongBao.findMany({
@@ -63,20 +88,34 @@ export class AnnouncementsService {
       select: { manhom: true },
     });
     const membership = await this.prisma.chiTietNhom.count({
-      where: { manguoidung: actorId, manhom: { in: groups.map((group) => group.manhom) } },
+      where: {
+        manguoidung: actorId,
+        manhom: { in: groups.map((group) => group.manhom) },
+      },
     });
-    if (membership === 0) throw new ForbiddenException('Bạn không phải người nhận thông báo.');
+    if (membership === 0)
+      throw new ForbiddenException('Bạn không phải người nhận thông báo.');
   }
 
-  private async assertCanReadGroup(manhom: number, actorId: string): Promise<void> {
+  private async assertCanReadGroup(
+    manhom: number,
+    actorId: string,
+  ): Promise<void> {
     const [group, actor] = await Promise.all([
-      this.prisma.nhom.findUnique({ where: { manhom }, select: { giangvien: true, trangthai: true } }),
+      this.prisma.nhom.findUnique({
+        where: { manhom },
+        select: { giangvien: true, trangthai: true },
+      }),
       this.getActor(actorId),
     ]);
-    if (!group || group.trangthai !== 1) throw new NotFoundException('Không tìm thấy nhóm.');
+    if (!group || group.trangthai !== 1)
+      throw new NotFoundException('Không tìm thấy nhóm.');
     if (group.giangvien === actorId || actor.manhomquyen === 3) return;
-    const membership = await this.prisma.chiTietNhom.count({ where: { manhom, manguoidung: actorId } });
-    if (membership === 0) throw new ForbiddenException('Bạn không thuộc nhóm này.');
+    const membership = await this.prisma.chiTietNhom.count({
+      where: { manhom, manguoidung: actorId },
+    });
+    if (membership === 0)
+      throw new ForbiddenException('Bạn không thuộc nhóm này.');
   }
 
   /**
@@ -214,7 +253,10 @@ export class AnnouncementsService {
    * Thay getDetail: thông tin môn/năm/kỳ lấy theo nhóm ĐẦU TIÊN nhận thông báo
    * (như PHP lấy dòng đầu của phép nối), kèm mảng mã nhóm đang nhận.
    */
-  async getDetail(matb: number, actorId: string): Promise<IAnnouncementDetail | null> {
+  async getDetail(
+    matb: number,
+    actorId: string,
+  ): Promise<IAnnouncementDetail | null> {
     await this.assertCanReadAnnouncement(matb, actorId);
     const rows = await this.prisma.$queryRaw<
       {
@@ -249,7 +291,10 @@ export class AnnouncementsService {
    * QUIRK PHP: câu gốc nối thêm `chitietnhom` cùng mã nhóm → nhóm CHƯA có thành
    * viên nào sẽ không thấy thông báo. Giữ nguyên bằng EXISTS.
    */
-  async getAnnounce(manhom: number, actorId: string): Promise<IGroupAnnouncementRow[]> {
+  async getAnnounce(
+    manhom: number,
+    actorId: string,
+  ): Promise<IGroupAnnouncementRow[]> {
     await this.assertCanReadGroup(manhom, actorId);
     return this.prisma.$queryRaw<IGroupAnnouncementRow[]>(Prisma.sql`
       SELECT DISTINCT TB.matb, TB.noidung, ND.avatar, TB.thoigiantao

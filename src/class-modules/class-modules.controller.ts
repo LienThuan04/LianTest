@@ -195,7 +195,10 @@ export class ClassModulesController {
   @Permissions('hocphan', 'view')
   @SkipTransform()
   @Post('getTotalPages')
-  async getTotalPages(@Body() dto: GroupPaginationBodyDto, @Req() req: Request) {
+  async getTotalPages(
+    @Body() dto: GroupPaginationBodyDto,
+    @Req() req: Request,
+  ) {
     const args = this.parseArgs(dto.args);
     await this.assertCanManage(req, Number(args?.manhom) || 0);
     return this.classModules.countGroupStudentPages(args);
@@ -272,7 +275,10 @@ export class ClassModulesController {
   @Permissions('hocphan', 'update')
   @SkipTransform()
   @Post('addStudentsByClassCode')
-  async addStudentsByClassCode(@Body() dto: AddByClassCodeDto, @Req() req: Request) {
+  async addStudentsByClassCode(
+    @Body() dto: AddByClassCodeDto,
+    @Req() req: Request,
+  ) {
     await this.assertCanManage(req, dto.manhom);
     return this.classModules.addStudentsByClassCode(dto.malop, dto.manhom);
   }

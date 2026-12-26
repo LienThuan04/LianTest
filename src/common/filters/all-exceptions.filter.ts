@@ -131,7 +131,8 @@ export class AllExceptionsFilter implements ExceptionFilter {
 
     const globalPrefix =
       this.configService.get<string>('GLOBAL_PREFIX') || 'api';
-    const path = (request.path || request.url || '').split('?')[0];
+    // Router gắn dưới prefix làm `request.path` mất tiền tố → dùng originalUrl.
+    const path = (request.originalUrl || request.url || '').split('?')[0];
     if (path === `/${globalPrefix}` || path.startsWith(`/${globalPrefix}/`)) {
       return false;
     }
