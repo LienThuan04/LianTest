@@ -1,0 +1,180 @@
+name: CI
+
+on:
+  push:
+    branches: [NestJS]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: '24.x'
+  # Giá trị giả chỉ để app khởi tạo trong test không cần DB/dịch vụ ngoài.
+  NODE_OPTIONS: --experimental-require-module
+  MODE: production
+  SEED_DB: 'false'
+  CLEAR_DB: 'false'
+  SEED_DEMO_DATA: 'false'
+  EXPORT_SWAGGER_API_JSON: 'false'
+  GLOBAL_PREFIX: api
+  VERSION: '1'
+  APP_NAME: LianTest
+  NAME_ROLE_ADMIN: Admin
+  JWT_ACCESS_TOKEN_SECRET: ci-only-secret-not-for-production
+  JWT_ACCESS_EXPIRE: 10m
+  ACCESS_TOKEN_COOKIE: access_token
+  LIST_ORIGIN_CORS: http://localhost:8080
+  SUPABASE_URL: https://ci.supabase.invalid
+  SUPABASE_KEY: ci-only
+  SUPABASE_NAME_BUCKET: ci
+  EMAIL_HOST: 127.0.0.1
+  EMAIL_PORT: '9'
+  EMAIL_AUTH_USER: ci
+  EMAIL_AUTH_PASS: ci
+  EMAIL_FROM: ci@example.invalid
+  SUPPORT_EMAIL: support@example.invalid
+  DEFAULT_PASSWORD: ci-password
+  DATABASE_URL: postgresql://ci:ci@127.0.0.1:5432/ci
+
+jobs:
+  lint:
+    name: Lint & format
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate
+      - run: npm run lint:check
+
+  build:
+    name: Build & seed check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm run seed:check
+      - name: Upload build output
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist
+          retention-days: 3
+
+  unit:
+    name: Unit tests (Jest)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate
+      - run: npm run test:cov -- --runInBand
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage
+          path: coverage
+          retention-days: 7
+
+  node-tests:
+    name: Backend, frontend & runtime tests
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+      - name: Backend (source-level) tests
+        run: node --test test/backend/*.test.cjs
+      - name: Frontend behavior tests
+        run: node --test test/frontend/*.test.cjs
+      - name: Runtime module-loading tests
+        run: npm run test:runtime
+
+  e2e-public:
+    name: E2E (public pages, no database)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate
+      # Chỉ các suite không cần DB; E2E nghiệp vụ cần DB/Storage test riêng (xem e2e-full.yml).
+      - run: >
+          npm run test:e2e --
+          --runInBand
+          --testPathPatterns "app.e2e-spec|public-pages|setup-app"
+
+  migrations:
+    name: Prisma migrations on PostgreSQL
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - run: npx prisma validate
+      - run: npx prisma migrate deploy
+      - name: Schema khớp migrations (không bị lệch)
+        run: >
+          npx prisma migrate diff
+          --from-config-datasource
+          --to-schema prisma/schema.prisma
+          --exit-code
+
+  ci-ok:
+    name: CI passed
+    if: always()
+    runs-on: ubuntu-latest
+    needs: [lint, build, unit, node-tests, e2e-public, migrations]
+    steps:
+      - name: Fail if any required job failed
+        run: |
+          if [ "${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}" = "true" ]; then
+            echo "One or more required jobs failed"; exit 1
+          fi

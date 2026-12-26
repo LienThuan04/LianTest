@@ -1,0 +1,81 @@
+name: E2E full (business)
+
+# E2E nghiệp vụ cần PostgreSQL + Supabase Storage TEST RIÊNG và fixture demo.
+# Chạy thủ công hoặc theo lịch; cần cấu hình secrets bên dưới trong repo.
+# Không bỏ qua test khi thiếu điều kiện: thiếu secret thì job báo lỗi rõ ràng.
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 20 * * 0' # 03:00 Chủ nhật (giờ VN)
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    name: E2E with seeded test database
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      NODE_OPTIONS: --experimental-require-module
+      DATABASE_URL: postgresql://ci:ci@127.0.0.1:5432/ci
+      MODE: production
+      GLOBAL_PREFIX: api
+      VERSION: '1'
+      APP_NAME: LianTest
+      NAME_ROLE_ADMIN: Admin
+      SEED_DB: 'false'
+      CLEAR_DB: 'false'
+      SEED_DEMO_DATA: 'false'
+      EXPORT_SWAGGER_API_JSON: 'false'
+      JWT_ACCESS_TOKEN_SECRET: ci-only-secret-not-for-production
+      JWT_ACCESS_EXPIRE: 1h
+      ACCESS_TOKEN_COOKIE: access_token
+      LIST_ORIGIN_CORS: http://localhost:8080
+      DEFAULT_PASSWORD: ci-password
+      BCRYPT_SALT_ROUNDS: '4'
+      EMAIL_HOST: 127.0.0.1
+      EMAIL_PORT: '9'
+      EMAIL_AUTH_USER: ci
+      EMAIL_AUTH_PASS: ci
+      EMAIL_FROM: ci@example.invalid
+      SUPPORT_EMAIL: support@example.invalid
+      SUPABASE_URL: ${{ secrets.TEST_SUPABASE_URL }}
+      SUPABASE_KEY: ${{ secrets.TEST_SUPABASE_KEY }}
+      SUPABASE_NAME_BUCKET: ${{ secrets.TEST_SUPABASE_NAME_BUCKET }}
+    steps:
+      - name: Require test Storage secrets
+        run: |
+          for v in SUPABASE_URL SUPABASE_KEY SUPABASE_NAME_BUCKET; do
+            if [ -z "$(printenv $v)" ]; then
+              echo "::error::Missing secret TEST_$v (dedicated test Storage is required)"; exit 1
+            fi
+          done
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.x
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx prisma migrate deploy
+      - name: Seed base + demo data
+        run: |
+          node scripts/seed-exam.cjs
+          node scripts/seed-demo.cjs
+      - run: npm run test:e2e -- --runInBand
