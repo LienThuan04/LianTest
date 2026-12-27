@@ -152,10 +152,7 @@ describe('question Excel preview', () => {
     ],
   ])('rejects %s with a row-specific error', async (_name, row, error) => {
     await expect(
-      parseQuestionExcel(
-        workbook([headers, row as unknown[]]),
-        'questions.xlsx',
-      ),
+      parseQuestionExcel(workbook([headers, row]), 'questions.xlsx'),
     ).rejects.toThrow(error);
   });
 
