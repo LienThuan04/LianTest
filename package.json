@@ -44,7 +44,7 @@
     "@prisma/extension-accelerate": "^3.0.1",
     "@supabase/supabase-js": "^2.121.0",
     "@types/ms": "^2.1.0",
-    "@upstash/redis": "^1.39.0",
+    "@upstash/redis": "^1.41.1",
     "bcrypt": "^6.0.0",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.15.1",
